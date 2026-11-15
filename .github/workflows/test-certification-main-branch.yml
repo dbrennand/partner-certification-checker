@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Test with the default ansible-core version (currently 2.16.0).
+  # Test with the default ansible-core version (currently 2.16.19).
   # Sanity tests automatically run against stable-2.16, 2.18, and 2.20.
   call-default:
     uses: ./.github/workflows/certification-reusable.yml # zizmor: ignore[self-repository]
@@ -35,7 +35,8 @@ jobs:
     with:
       ansible-core-version: '2.20.0'
 
-  # Test when the collection root is not at the root of the repository
+  # Test an alternate collection root with a galaxy.yml dependency (ansible.utils)
+  # and an existing tox.ini whose default environment must not be selected.
   call-collection-root:
     uses: ./.github/workflows/certification-reusable.yml # zizmor: ignore[self-repository]
     with:
@@ -43,6 +44,7 @@ jobs:
 
   # Test auto-detection of requires_ansible filtering.
   # The fixture declares >=2.18.0 so stable-2.16 should be skipped.
+  # It also declares multiple galaxy.yml dependencies (ansible.utils and ansible.windows).
   call-auto-detect-min-218:
     uses: ./.github/workflows/certification-reusable.yml # zizmor: ignore[self-repository]
     with:
@@ -62,15 +64,3 @@ jobs:
     with:
       ansible-core-version: '2.20.0'
       skip-sanity-versions: 'stable-2.16 stable-2.18'
-
-  # Test installation of collection dependency
-  call-collection-deps:
-    uses: ./.github/workflows/certification-reusable.yml # zizmor: ignore[self-repository]
-    with:
-      collection-deps: "kubernetes.core"
-
-  # Test installation of multiple collection dependencies
-  call-multiple-collection-deps:
-    uses: ./.github/workflows/certification-reusable.yml # zizmor: ignore[self-repository]
-    with:
-      collection-deps: "kubernetes.core amazon.aws ansible.mcp"

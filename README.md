@@ -51,6 +51,33 @@ Add the certification workflow to your collection repository.
 Add an [.ansible-lint](https://raw.githubusercontent.com/ansible-collections/partner-certification-requirements/refs/heads/main/docs/.ansible-lint) file to the root of your collection repository.
 This prevents unrelated files from causing Ansible Lint failures.
 
+## Collection dependencies and Automation Hub
+
+Sanity tests use [tox-ansible](https://github.com/ansible/tox-ansible) and uv.
+[Ansible Dev Environment (ADE)](https://github.com/ansible/ansible-dev-environment)
+installs your collection and the dependencies listed in `galaxy.yml`:
+
+```yaml
+dependencies:
+  ansible.utils: ">=6.0.0"
+  ansible.windows: "*"
+```
+
+To install dependencies from Red Hat Ansible Automation Hub, enable
+`automation-hub` and pass a repository secret containing your Automation Hub token:
+
+```yaml
+jobs:
+  call:
+    uses: ansible-collections/partner-certification-checker/.github/workflows/certification-reusable.yml@v6.0.0
+    with:
+      automation-hub: true
+    secrets:
+      AH_TOKEN: ${{ secrets.AH_TOKEN }}
+```
+
+This setting uses Automation Hub for all three check jobs.
+
 ## Keep the workflow updated
 
 Optionally, add a [.github/dependabot.yml](https://github.com/ansible-collections/partner-certification-checker/blob/main/.github/dependabot.yml) configuration file so your repository receives pull requests when the certification workflow is updated.
@@ -76,7 +103,7 @@ To ignore an allowed sanity failure:
 
 1. Review the list of [currently allowed ignores](https://docs.ansible.com/projects/lint/rules/sanity/).
 1. Create a [sanity ignore file](https://docs.ansible.com/projects/ansible/devel/dev_guide/testing/sanity/ignores.html#ignore-file-location) for each affected ansible-core version, for example `tests/sanity/ignore-2.18.txt`.
-1. Add the required ignore entries.
+1. Add the required ignore entries and ensure the ignore files are included in the built collection.
 1. Commit and push the changes.
 
 ## Tested ansible-core branches and Python versions
@@ -84,6 +111,7 @@ To ignore an allowed sanity failure:
 | Component                                             | Version                                     |
 | ----------------------------------------------------- | ------------------------------------------- |
 | ansible-core sanity branches                          | `stable-2.16`, `stable-2.18`, `stable-2.20` |
+| Python for sanity                                     | `3.12`                                      |
 | Python for `ansible-lint` and `galaxy-importer`       | `3.12`                                      |
 | Default ansible-core for build, import, and lint jobs | `2.16.19`                                   |
 

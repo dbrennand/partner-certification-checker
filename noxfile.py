@@ -11,6 +11,30 @@ CHOSEN_CONTAINER_ENGINE = os.environ.get("CONTAINER_ENGINE")
 ACTIONLINT_IMAGE = "docker.io/rhysd/actionlint"
 
 
+@nox.session
+def requirements(session: nox.Session) -> None:
+    """Regenerate the compiled sanity tooling requirements."""
+    uv_path = shutil.which("uv")
+    if not uv_path:
+        session.error(
+            "uv was not found on PATH. Install uv to regenerate requirements."
+        )
+    session.run(
+        uv_path,
+        "pip",
+        "compile",
+        ".github/requirements/sanity.in",
+        "--python-version",
+        "3.12",
+        "--python-platform",
+        "x86_64-unknown-linux-gnu",
+        "-o",
+        ".github/requirements/sanity.txt",
+        *session.posargs,
+        external=True,
+    )
+
+
 def _get_container_engine(session: nox.Session) -> str:
     path: str | None = None
     if CHOSEN_CONTAINER_ENGINE:
@@ -42,8 +66,10 @@ def actionlint(session: nox.Session) -> None:
         "run",
         "--rm",
         # fmt: off
-        "--volume", f"{Path.cwd()}:/pwd:z",
-        "--workdir", "/pwd",
+        "--volume",
+        f"{Path.cwd()}:/pwd:z",
+        "--workdir",
+        "/pwd",
         # fmt: on
         ACTIONLINT_IMAGE,
         *session.posargs,

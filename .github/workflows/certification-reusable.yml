@@ -40,14 +40,6 @@ on:
           repository).
         default: "."
         type: string
-      collection-deps:
-        description: >-
-          Specify collection dependencies to install during sanity checks.
-          The workflow does not automatically install dependencies from galaxy.yml
-          or requirements.yml. You can specify multiple collections separated
-          with spaces; for example, "kubernetes.core amazon.aws".
-        default: ""
-        type: string
       automation-hub:
         type: boolean
         description: >-
@@ -118,9 +110,20 @@ jobs:
 
       - name: Configure Red Hat Ansible Automation Hub
         if: ${{ inputs.automation-hub }}
-        uses: ansible-collections/partner-certification-checker/.github/actions/configure-automation-hub@6842bb15f8930bcb04e2b4d50bb4348d0040955f
-        with:
-          ah-token: ${{ secrets.AH_TOKEN }} # zizmor: ignore[secrets-outside-env]
+        shell: bash
+        env:
+          AH_TOKEN: ${{ secrets.AH_TOKEN }}
+        run: |
+          [[ -n "$AH_TOKEN" ]] || {
+            echo "::error::AH_TOKEN is required when automation-hub is enabled"
+            exit 1
+          }
+          {
+            echo "ANSIBLE_GALAXY_SERVER_LIST=rh_automation_hub"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_URL=https://cloud.redhat.com/api/automation-hub/"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_AUTH_URL=https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_TOKEN=$AH_TOKEN"
+          } >> "$GITHUB_ENV"
 
       - name: Build the collection tarball and run galaxy importer on it
         shell: bash
@@ -152,9 +155,20 @@ jobs:
 
       - name: Configure Red Hat Ansible Automation Hub
         if: ${{ inputs.automation-hub }}
-        uses: ansible-collections/partner-certification-checker/.github/actions/configure-automation-hub@6842bb15f8930bcb04e2b4d50bb4348d0040955f
-        with:
-          ah-token: ${{ secrets.AH_TOKEN }} # zizmor: ignore[secrets-outside-env]
+        shell: bash
+        env:
+          AH_TOKEN: ${{ secrets.AH_TOKEN }}
+        run: |
+          [[ -n "$AH_TOKEN" ]] || {
+            echo "::error::AH_TOKEN is required when automation-hub is enabled"
+            exit 1
+          }
+          {
+            echo "ANSIBLE_GALAXY_SERVER_LIST=rh_automation_hub"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_URL=https://cloud.redhat.com/api/automation-hub/"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_AUTH_URL=https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_TOKEN=$AH_TOKEN"
+          } >> "$GITHUB_ENV"
 
       - name: Run ansible-lint
         # We must change directory first prior to running ansible-lint
@@ -241,24 +255,62 @@ jobs:
         include: ${{ fromJSON(needs.compute-sanity-matrix.outputs.matrix) }}
 
     steps:
+      - name: Checkout collection
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: collection
+          persist-credentials: false
+
+      # Resolve requirements from this reusable workflow, including on forks/PRs.
+      - name: Checkout checker requirements
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: checker
+          persist-credentials: false
+          sparse-checkout: .github/requirements
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.8"
+          enable-cache: false
+
       - name: Configure Red Hat Ansible Automation Hub
         if: ${{ inputs.automation-hub }}
-        uses: ansible-collections/partner-certification-checker/.github/actions/configure-automation-hub@6842bb15f8930bcb04e2b4d50bb4348d0040955f
-        with:
-          ah-token: ${{ secrets.AH_TOKEN }} # zizmor: ignore[secrets-outside-env]
+        shell: bash
+        env:
+          AH_TOKEN: ${{ secrets.AH_TOKEN }}
+        run: |
+          [[ -n "$AH_TOKEN" ]] || {
+            echo "::error::AH_TOKEN is required when automation-hub is enabled"
+            exit 1
+          }
+          {
+            echo "ANSIBLE_GALAXY_SERVER_LIST=rh_automation_hub"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_URL=https://cloud.redhat.com/api/automation-hub/"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_AUTH_URL=https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token"
+            echo "ANSIBLE_GALAXY_SERVER_RH_AUTOMATION_HUB_TOKEN=$AH_TOKEN"
+          } >> "$GITHUB_ENV"
 
-      # Run sanity tests inside a Docker container.
-      # The docker container has all the pinned dependencies that are
-      # required and all Python versions Ansible supports.
       - name: Perform sanity testing
-        # See the documentation for the following GitHub action on
-        # https://github.com/ansible-community/ansible-test-gh-action/blob/main/README.md
-        uses: ansible-community/ansible-test-gh-action@9cdbd323f59530c0f43669f1168c8ef4a8c06d41
+        working-directory: collection/${{ inputs.collection-root }}
+        env:
+          ORIGIN_PYTHON: ${{ inputs.origin-python-version }}
+          TARGET_PYTHON: ${{ matrix.python }}
+          ANSIBLE_BRANCH: ${{ matrix.ansible }}
+        run: |
+          uvx --python "$ORIGIN_PYTHON" \
+            --with-requirements "$GITHUB_WORKSPACE/checker/.github/requirements/sanity.txt" \
+            tox --ansible --no-provision --runner uv-venv-runner \
+            --workdir "$RUNNER_TEMP/certification-sanity" \
+            -e "sanity-py${TARGET_PYTHON}-${ANSIBLE_BRANCH#stable-}" \
+            -x 'testenv.pass_env=ANSIBLE_GALAXY_SERVER_*,UV_*' \
+            -- --junit
+
+      - name: Summarize sanity results
+        if: ${{ always() }}
+        uses: test-summary/action@37b508cfee6d4d080eedd00b5bb240a6a784a6a5 # v2.6 (upstream uses two-part version tags)
         with:
-          ansible-core-version: ${{ matrix.ansible }}
-          origin-python-version: ${{ inputs.origin-python-version }}
-          target-python-version: ${{ matrix.python }}
-          testing-type: sanity
-          test-deps: ${{ inputs.collection-deps }}
-          collection-root: ${{ inputs.collection-root }}
-          pull-request-change-detection: false
+          paths: ${{ runner.temp }}/certification-sanity/**/ansible_collections/*/*/tests/output/junit/*.xml

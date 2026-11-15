@@ -12,6 +12,23 @@ When updating versions of tools in the reusable workflow, ensure that the change
 
 For example, when bumping the `ansible-core` version from `2.16` to `2.17`, create a corresponding changelog fragment. It should note that, because workflow version N runs the `ansible-test sanity` command from ansible-core 2.17, if a partner has a `tests/sanity/ignore-2.16.txt` file, they need to copy it to `tests/sanity/ignore-2.17.txt` to prevent errors.
 
+## Sanity tooling requirements
+
+Edit `.github/requirements/sanity.in`, then regenerate `sanity.txt` with uv on
+`PATH` (use the version pinned in the workflow):
+
+```bash
+nox -e requirements
+```
+
+Add `-- --upgrade` to update all dependencies, or
+`-- --upgrade-package PACKAGE` to update one. Review and commit both files,
+then run the workflow checks and certification tests.
+
+The requirements are compiled for Linux x86_64 and Python 3.12. They pin tox
+and its plugins; tox-ansible manages ADE. The workflow loads the requirements
+from the same commit as the workflow.
+
 ## Immutable releases
 
 This repository uses [GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) to protect supply chain integrity.

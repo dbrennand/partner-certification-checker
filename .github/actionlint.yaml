@@ -1,0 +1,7 @@
+paths:
+  .github/workflows/certification-reusable.yml:
+    ignore:
+      # GitHub.com supports these job identity fields; actionlint's schema lags.
+      # https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context
+      # Remove this exception once actionlint recognizes both fields.
+      - 'property "(workflow_repository|workflow_sha)" is not defined in object type'

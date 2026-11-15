@@ -16,7 +16,7 @@ The repository root also contains a minimal Ansible collection (`ansible.certifi
   - `nox -e actionlint` — lints `.github/workflows/*.yml` with [actionlint](https://github.com/rhysd/actionlint) (runs in a Podman/Docker container).
   - `nox -e zizmor` — scans `.github/workflows` with [zizmor](https://github.com/woodruffw/zizmor) for GitHub Actions security issues.
   - Both sessions are run in [ci.yaml](.github/workflows/ci.yaml) on every push and PR.
-- The checker's own end-to-end coverage is [test-certification-main-branch.yml](.github/workflows/test-certification-main-branch.yml), which calls `certification-reusable.yml` several ways (default ansible-core, `2.18.0`, `2.20.0`, an alternate `collection-root`, and single/multiple `collection-deps`) against the sample and fixture collections. This only runs in GitHub Actions.
+- The checker's own end-to-end coverage is [test-certification-main-branch.yml](.github/workflows/test-certification-main-branch.yml), which calls `certification-reusable.yml` several ways (default ansible-core, `2.18.0`, `2.20.0`, an alternate `collection-root`, and single/multiple dependencies declared in fixture `galaxy.yml` files) against the sample and fixture collections. This only runs in GitHub Actions.
 - For exact commands and what they cover, see `.agents/skills/run-tests/SKILL.md`.
 
 ## Coding Guidelines
@@ -30,6 +30,11 @@ The repository root also contains a minimal Ansible collection (`ansible.certifi
 - Changes to the sample/fixture collection content (`plugins/`, `tests/fixtures/collection/`) must pass `ansible-lint --profile=production` and ansible-test sanity, matching what the reusable workflow itself checks for consumers.
 - Keep each piece of work focused on solving a single, specific issue or task. Do not mix unrelated changes (e.g., a bugfix and an unrelated refactoring) in the same branch or PR.
 - Use conventional commit message prefixes: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `ci:`. Example: `fix(certification-reusable): handle missing collection-root input`.
+
+Sanity tests use tox-ansible and uv. ADE installs the collection and its
+`galaxy.yml` dependencies. See [RELEASING.md](RELEASING.md#sanity-tooling-requirements)
+for updating the tooling requirements. Automation Hub uses Ansible Galaxy
+environment variables.
 
 ## Development Conventions
 

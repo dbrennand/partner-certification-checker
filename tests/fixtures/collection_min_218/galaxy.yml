@@ -11,7 +11,9 @@ license_file: LICENSE
 
 tags: ["tools", "certification", "workflows", "test"]
 
-dependencies: {}
+dependencies:
+  ansible.utils: "*"
+  ansible.windows: "*"
 
 repository: https://github.com/ansible-collections/partner-certification-checker
 documentation: https://github.com/ansible-collections/partner-certification-checker/blob/main/README.md

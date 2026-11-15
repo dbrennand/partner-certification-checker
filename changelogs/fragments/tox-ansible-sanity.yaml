@@ -1,0 +1,18 @@
+trivial:
+  - Add ``nox -e requirements`` to regenerate the sanity tooling requirements.
+major_changes:
+  - >-
+    Run sanity tests with tox-ansible, ADE, and uv instead of
+    ansible-community/ansible-test-gh-action and Docker. Pin tox and its
+    plugins in .github/requirements/sanity.txt.
+  - >-
+    Use Ansible Galaxy environment variables for Automation Hub authentication
+    in all three check jobs. Remove the configure-automation-hub composite action.
+breaking_changes:
+  - >-
+    Remove the collection-deps input from your workflow call. List those
+    collections under dependencies in galaxy.yml so ADE can install them.
+  - >-
+    Sanity tests now check the built collection. Make sure build_ignore and
+    manifest rules do not exclude files needed by the tests, including
+    ``tests/sanity/ignore-*.txt``.
